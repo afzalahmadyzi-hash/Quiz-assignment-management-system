@@ -19,9 +19,10 @@ class Config:
         
     SQLALCHEMY_DATABASE_URI = DATABASE_URL or f"sqlite:///{os.path.join(basedir, 'qams.db')}"
     SQLALCHEMY_TRACK_MODIFICATIONS = False
+    SHOW_DEMO_LOGINS = not os.environ.get('VERCEL')
     
     # Upload folder configuration
-    UPLOAD_FOLDER = os.environ.get('UPLOAD_FOLDER') or os.path.join(basedir, 'uploads')
+    UPLOAD_FOLDER = ('/tmp/uploads' if os.environ.get('VERCEL') else os.environ.get('UPLOAD_FOLDER') or os.path.join(basedir, 'uploads'))
     MAX_CONTENT_LENGTH = int(os.environ.get('MAX_CONTENT_LENGTH') or (16 * 1024 * 1024)) # 16 MB max
     ALLOWED_EXTENSIONS = {'pdf', 'docx'}
     

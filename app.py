@@ -28,6 +28,18 @@ def _ensure_development_demo_accounts(app):
         db.session.add(department)
         db.session.flush()
 
+    # Online (Vercel): never create or reset the public demo passwords.
+    if os.environ.get('VERCEL'):
+        password = os.environ.get('ADMIN_PASSWORD')
+        if password and not User.query.filter_by(role='ADMIN').first():
+            admin = User(name='System Administrator', email='admin@example.com',
+                         role='ADMIN', registration_number='ADMIN-001',
+                         department_id=department.department_id, status='ACTIVE')
+            admin.set_password(password)
+            db.session.add(admin)
+        db.session.commit()
+        return
+
     demo_accounts = (
         ('System Administrator', 'admin@example.com', 'ADMIN', 'ADMIN-001', 'admin123'),
         ('Dr. Sarah Johnson', 'teacher@example.com', 'TEACHER', 'TCH-001', 'teacher123'),
