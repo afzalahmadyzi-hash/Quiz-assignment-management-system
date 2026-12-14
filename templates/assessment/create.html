@@ -1,0 +1,380 @@
+{% extends "base.html" %}
+
+{% block title %}Create Assessment - Instructor Portal{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center py-2">
+    <div class="col-12 col-lg-9">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+                <h1 class="h3 fw-bold text-dark mb-1">Create New Assessment</h1>
+                <p class="text-muted small mb-0">Configure coursework assignment or timed online quiz</p>
+            </div>
+            <a href="{{ url_for('teacher.assessments') }}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-arrow-left me-1"></i> Cancel
+            </a>
+        </div>
+
+        <div class="card border-0 shadow-sm rounded-4 p-4 p-md-5">
+            <form method="POST" action="{{ url_for('assessment.create') }}" enctype="multipart/form-data">
+                <!-- Assessment Type Selector -->
+                <div class="mb-4">
+                    <label class="form-label fw-bold">Assessment Type</label>
+                    <div class="d-flex gap-3">
+                        <div class="form-check form-check-inline p-3 border rounded-3 flex-grow-1 {% if default_type == 'ASSIGNMENT' %}bg-primary-subtle border-primary{% endif %}" id="type-opt-assign">
+                            <input class="form-check-input" type="radio" name="assessment_type" id="typeAssignment" value="ASSIGNMENT" {% if default_type == 'ASSIGNMENT' %}checked{% endif %} onchange="toggleAssessmentType()">
+                            <label class="form-check-label fw-semibold" for="typeAssignment">
+                                <i class="bi bi-file-earmark-arrow-up-fill text-primary me-1"></i> Assignment (File Submission)
+                            </label>
+                        </div>
+                        <div class="form-check form-check-inline p-3 border rounded-3 flex-grow-1 {% if default_type == 'QUIZ' %}bg-warning-subtle border-warning{% endif %}" id="type-opt-quiz">
+                            <input class="form-check-input" type="radio" name="assessment_type" id="typeQuiz" value="QUIZ" {% if default_type == 'QUIZ' %}checked{% endif %} onchange="toggleAssessmentType()">
+                            <label class="form-check-label fw-semibold" for="typeQuiz">
+                                <i class="bi bi-stopwatch-fill text-warning-emphasis me-1"></i> Quiz (Timed & Integrity Monitored)
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="title" class="form-label fw-semibold">Assessment Title</label>
+                    <input type="text" class="form-control" id="title" name="title" placeholder="e.g. Database Lab Assignment 01: Relational Schema" required>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-8">
+                        <label for="course_id" class="form-label fw-semibold">Assigned Course</label>
+                        <select class="form-select" id="course_id" name="course_id" required>
+                            <option value="" disabled selected>Select Course...</option>
+                            {% for c in courses %}
+                                <option value="{{ c.course_id }}">{{ c.course_code }} - {{ c.course_name }} ({{ c.semester }} {{ c.academic_year }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="total_marks" class="form-label fw-semibold">Total Marks</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-award"></i></span>
+                            <input type="number" step="0.5" class="form-control" id="total_marks" name="total_marks" value="20" required min="1">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="description" class="form-label fw-semibold">Instructions & Description</label>
+                    <textarea class="form-control" id="description" name="description" rows="3" placeholder="Provide detailed instructions, learning outcomes, or questions..."></textarea>
+                </div>
+
+                <!-- PDF Instructions File Upload (SRS 20 & 21) -->
+                <div class="mb-4 p-3 bg-light rounded-3 border">
+                    <label for="pdf_file" class="form-label fw-semibold">
+                        <i class="bi bi-file-earmark-pdf-fill text-danger me-1"></i> Assessment Instructions File (PDF format)
+                    </label>
+                    <input type="file" class="form-control" id="pdf_file" name="pdf_file" accept=".pdf">
+                    <div class="form-text small">Upload teacher-prepared prompt, problem statement, or questions in PDF format.</div>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label for="start_time" class="form-label fw-semibold">Start Date & Time</label>
+                        <input type="datetime-local" class="form-control" id="start_time" name="start_time" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="deadline" class="form-label fw-semibold">Submission Deadline</label>
+                        <input type="datetime-local" class="form-control" id="deadline" name="deadline" required>
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-4">
+                    <div class="col-md-4" id="time-limit-container">
+                        <label for="time_limit_minutes" class="form-label fw-semibold">
+                            <i class="bi bi-clock-history me-1 text-warning"></i> Quiz Time Limit (Minutes)
+                        </label>
+                        <input type="number" class="form-control" id="time_limit_minutes" name="time_limit_minutes" value="30" min="1">
+                    </div>
+                    <div class="col-md-4">
+                        <label for="allowed_attempts" class="form-label fw-semibold">Allowed Attempts</label>
+                        <input type="number" class="form-control" id="allowed_attempts" name="allowed_attempts" value="1" min="1" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="status" class="form-label fw-semibold">Publication Status</label>
+                        <select class="form-select" id="status" name="status">
+                            <option value="PUBLISHED" selected>Published</option>
+                            <option value="ACTIVE">Active</option>
+                            <option value="DRAFT">Draft</option>
+                            <option value="CLOSED">Closed</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="quiz-availability" class="mb-4 border rounded-3 p-3 bg-warning-subtle">
+                    <label class="form-label fw-bold">Quiz Availability</label>
+                    <div class="row g-2">
+                        <div class="col-md-4">
+                            <label class="border rounded-3 p-3 d-block h-100">
+                                <input class="form-check-input me-2" type="radio" name="availability_mode" value="publish_now" checked>
+                                <strong>Publish Now</strong>
+                                <small class="d-block text-muted mt-1">Students can start immediately after creation.</small>
+                            </label>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="border rounded-3 p-3 d-block h-100">
+                                <input class="form-check-input me-2" type="radio" name="availability_mode" value="scheduled">
+                                <strong>Schedule</strong>
+                                <small class="d-block text-muted mt-1">Use the start date and deadline below.</small>
+                            </label>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="border rounded-3 p-3 d-block h-100">
+                                <input class="form-check-input me-2" type="radio" name="availability_mode" value="draft">
+                                <strong>Save as Draft</strong>
+                                <small class="d-block text-muted mt-1">Keep hidden until you publish it.</small>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="assignment-options" class="mb-4 border rounded-3 p-3 bg-primary-subtle">
+                    <label class="form-check">
+                        <input class="form-check-input" type="checkbox" name="allow_late_submissions" value="1">
+                        <span class="form-check-label fw-semibold">Allow late submissions</span>
+                    </label>
+                    <small class="text-muted">When disabled, submissions are blocked after the deadline.</small>
+                </div>
+
+                <div id="quiz-settings" class="row g-3 mb-4">
+                    <div class="col-md-4">
+                        <label for="negative_marking" class="form-label fw-semibold">Negative Marking</label>
+                        <input type="number" step="0.25" min="0" class="form-control" id="negative_marking" name="negative_marking" value="0">
+                    </div>
+                    <div class="col-md-4">
+                        <label for="passing_marks" class="form-label fw-semibold">Passing Marks</label>
+                        <input type="number" step="0.5" min="0" class="form-control" id="passing_marks" name="passing_marks">
+                    </div>
+                    <div class="col-md-4">
+                        <label for="max_warnings" class="form-label fw-semibold">Maximum Warnings</label>
+                        <input type="number" min="0" class="form-control" id="max_warnings" name="max_warnings" value="3">
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label for="instructions" class="form-label fw-semibold">Quiz Instructions</label>
+                    <textarea class="form-control" id="instructions" name="instructions" rows="3" placeholder="Rules and instructions shown before the quiz begins..."></textarea>
+                </div>
+
+                <div id="quiz-type-selector" class="mb-4">
+                    <label class="form-label fw-bold">Quiz Question Format</label>
+                    <div class="row g-2">
+                        {% for value, label, description in [
+                            ('QUESTION', 'Question-Based Quiz', 'Written-response questions'),
+                            ('MCQ', 'MCQ Quiz', 'Four options with one correct answer'),
+                            ('BOTH', 'Both', 'Written questions and MCQs together')
+                        ] %}
+                        <div class="col-md-4">
+                            <label class="quiz-type-card border rounded-3 p-3 d-block h-100">
+                                <input class="form-check-input me-2" type="radio" name="quiz_type" value="{{ value }}" {% if value == (default_quiz_type or 'MCQ') %}checked{% endif %}>
+                                <strong>{{ label }}</strong>
+                                <small class="d-block text-muted mt-1">{{ description }}</small>
+                            </label>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div id="mcq-question-bank" class="mb-4 border rounded-3 p-3 bg-light">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div>
+                            <h5 class="fw-bold mb-1"><i class="bi bi-list-check me-1 text-primary"></i>MCQ Question Bank</h5>
+                            <small class="text-muted">Add the questions students will answer. Each question must have four options.</small>
+                        </div>
+                        <button type="button" class="btn btn-sm btn-outline-primary" id="add-mcq-question">
+                            <i class="bi bi-plus-circle me-1"></i>Add Question
+                        </button>
+                    </div>
+                    <div id="mcq-question-list">
+                        <div class="mcq-question border rounded-3 bg-white p-3 mb-3">
+                            <div class="d-flex justify-content-between mb-2">
+                                <strong class="question-number">Question 1</strong>
+                                <button type="button" class="btn btn-sm btn-outline-danger remove-mcq-question">Remove</button>
+                            </div>
+                            <input type="hidden" name="question_type" value="MCQ">
+                            <div class="row g-2 align-items-end mb-2">
+                                <div class="col-md-8">
+                                    <textarea name="question_text" class="form-control" rows="2" placeholder="Question text" required></textarea>
+                                </div>
+                                <div class="col-md-4 question-format-selector">
+                                    <label class="form-label small mb-1">Question format</label>
+                                    <select class="form-select question-format">
+                                        <option value="MCQ">MCQ</option>
+                                        <option value="WRITTEN">Written response</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="mcq-fields row g-2">
+                                <div class="col-md-6"><input name="option_a" class="form-control" placeholder="Option A"></div>
+                                <div class="col-md-6"><input name="option_b" class="form-control" placeholder="Option B"></div>
+                                <div class="col-md-6"><input name="option_c" class="form-control" placeholder="Option C"></div>
+                                <div class="col-md-6"><input name="option_d" class="form-control" placeholder="Option D"></div>
+                                <div class="col-md-6">
+                                    <select name="correct_option" class="form-select">
+                                        <option value="">Correct answer</option>
+                                        <option value="A">Option A</option>
+                                        <option value="B">Option B</option>
+                                        <option value="C">Option C</option>
+                                        <option value="D">Option D</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6"><input name="question_marks" type="number" step="0.25" min="0.25" value="1" class="form-control" placeholder="Question marks" required></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2 border-top pt-4">
+                    <a href="{{ url_for('teacher.assessments') }}" class="btn btn-light px-4">Cancel</a>
+                    <button type="submit" class="btn btn-primary px-4 fw-semibold shadow-sm">
+                        <i class="bi bi-check2-circle me-1"></i> Save Assessment
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function toggleAssessmentType() {
+    const isQuiz = document.getElementById('typeQuiz').checked;
+    const timeLimitDiv = document.getElementById('time-limit-container');
+    const quizSettings = document.getElementById('quiz-settings');
+    const questionBank = document.getElementById('mcq-question-bank');
+    const instructions = document.getElementById('instructions').closest('.mb-4');
+    const optAssign = document.getElementById('type-opt-assign');
+    const optQuiz = document.getElementById('type-opt-quiz');
+    const quizTypeSelector = document.getElementById('quiz-type-selector');
+    const quizAvailability = document.getElementById('quiz-availability');
+    const assignmentOptions = document.getElementById('assignment-options');
+    const questionFields = questionBank.querySelectorAll('input, textarea, select');
+
+    if (isQuiz) {
+        timeLimitDiv.style.display = 'block';
+        quizSettings.style.display = 'flex';
+        questionBank.style.display = 'block';
+        questionFields.forEach((field) => field.required = true);
+        quizTypeSelector.style.display = 'block';
+        quizAvailability.style.display = 'block';
+        assignmentOptions.style.display = 'none';
+        instructions.style.display = 'block';
+        optQuiz.className = 'form-check form-check-inline p-3 border rounded-3 flex-grow-1 bg-warning-subtle border-warning';
+        optAssign.className = 'form-check form-check-inline p-3 border rounded-3 flex-grow-1';
+    } else {
+        timeLimitDiv.style.display = 'none';
+        quizSettings.style.display = 'none';
+        questionBank.style.display = 'none';
+        questionFields.forEach((field) => field.required = false);
+        quizTypeSelector.style.display = 'none';
+        quizAvailability.style.display = 'none';
+        assignmentOptions.style.display = 'block';
+        instructions.style.display = 'none';
+        optAssign.className = 'form-check form-check-inline p-3 border rounded-3 flex-grow-1 bg-primary-subtle border-primary';
+        optQuiz.className = 'form-check form-check-inline p-3 border rounded-3 flex-grow-1';
+    }
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    // Default start time now, deadline +7 days
+    const now = new Date();
+    const future = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+    
+    const formatLocalISO = (d) => {
+        const offset = d.getTimezoneOffset() * 60000;
+        return (new Date(d - offset)).toISOString().slice(0, 16);
+    };
+
+    if (!document.getElementById('start_time').value) {
+        document.getElementById('start_time').value = formatLocalISO(now);
+    }
+    if (!document.getElementById('deadline').value) {
+        document.getElementById('deadline').value = formatLocalISO(future);
+    }
+
+    toggleAssessmentType();
+
+    const questionList = document.getElementById('mcq-question-list');
+    const addQuestionButton = document.getElementById('add-mcq-question');
+    const quizTypeInputs = document.querySelectorAll('input[name="quiz_type"]');
+
+    function syncQuestionFormat(question) {
+        const selectedQuizType = document.querySelector('input[name="quiz_type"]:checked')?.value || 'MCQ';
+        const selector = question.querySelector('.question-format-selector');
+        const format = question.querySelector('.question-format');
+        const hiddenType = question.querySelector('input[name="question_type"]');
+        const mcqFields = question.querySelector('.mcq-fields');
+        const optionFields = mcqFields.querySelectorAll('input, select');
+        if (selectedQuizType === 'QUESTION') {
+            selector.style.display = 'none';
+            format.value = 'WRITTEN';
+        } else if (selectedQuizType === 'MCQ') {
+            selector.style.display = 'none';
+            format.value = 'MCQ';
+        } else {
+            selector.style.display = 'block';
+        }
+        hiddenType.value = format.value;
+        const isMcq = format.value === 'MCQ';
+        mcqFields.style.display = isMcq ? 'flex' : 'none';
+        optionFields.forEach((field) => field.required = isMcq);
+    }
+
+    function syncAllQuestionFormats() {
+        questionList.querySelectorAll('.mcq-question').forEach(syncQuestionFormat);
+    }
+
+    function renumberQuestions() {
+        questionList.querySelectorAll('.mcq-question').forEach((question, index) => {
+            question.querySelector('.question-number').textContent = `Question ${index + 1}`;
+        });
+    }
+
+    addQuestionButton.addEventListener('click', function () {
+        const template = questionList.querySelector('.mcq-question').cloneNode(true);
+        template.querySelectorAll('input, textarea, select').forEach((field) => {
+            if (field.tagName === 'SELECT') {
+                field.selectedIndex = 0;
+            } else if (field.name === 'question_marks') {
+                field.value = '1';
+            } else {
+                field.value = '';
+            }
+        });
+        questionList.appendChild(template);
+        renumberQuestions();
+        syncAllQuestionFormats();
+    });
+
+    questionList.addEventListener('click', function (event) {
+        if (!event.target.classList.contains('remove-mcq-question')) return;
+        const questions = questionList.querySelectorAll('.mcq-question');
+        if (questions.length === 1) {
+            questions[0].querySelectorAll('input, textarea, select').forEach((field) => {
+                if (field.tagName === 'SELECT') field.selectedIndex = 0;
+                else if (field.name === 'question_marks') field.value = '1';
+                else field.value = '';
+            });
+        } else {
+            event.target.closest('.mcq-question').remove();
+            renumberQuestions();
+        }
+    });
+
+    questionList.addEventListener('change', function (event) {
+        if (event.target.classList.contains('question-format')) {
+            syncQuestionFormat(event.target.closest('.mcq-question'));
+        }
+    });
+    quizTypeInputs.forEach((input) => input.addEventListener('change', syncAllQuestionFormats));
+    syncAllQuestionFormats();
+});
+</script>
+{% endblock %}

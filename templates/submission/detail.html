@@ -1,0 +1,203 @@
+{% extends "base.html" %}
+
+{% block title %}Submission Details - QAMS{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center py-2">
+    <div class="col-12 col-lg-9">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-0 small">
+                    <li class="breadcrumb-item"><a href="{{ url_for('index') }}">Home</a></li>
+                    <li class="breadcrumb-item active">Submission #{{ submission.submission_id }}</li>
+                </ol>
+            </nav>
+            <a href="javascript:history.back()" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-arrow-left me-1"></i> Back
+            </a>
+        </div>
+
+        {% if current_user.is_teacher() and submission_position %}
+        <div class="d-flex justify-content-between align-items-center gap-2 mb-3 p-3 rounded-3 border bg-white shadow-sm">
+            <div class="small fw-semibold text-muted">
+                <i class="bi bi-list-ol me-1 text-primary"></i>
+                Submission {{ submission_position }} of {{ submission_total }}
+            </div>
+            <div class="d-flex gap-2">
+                {% if previous_submission %}
+                <a class="btn btn-sm btn-outline-primary grading-nav-link"
+                   href="{{ url_for('submission.detail', submission_id=previous_submission.submission_id, assessment_id=grading_assessment_id, status=grading_status) }}">
+                    <i class="bi bi-arrow-left me-1"></i> Previous
+                </a>
+                {% else %}
+                <button class="btn btn-sm btn-outline-secondary" disabled><i class="bi bi-arrow-left me-1"></i> Previous</button>
+                {% endif %}
+                {% if next_submission %}
+                <a class="btn btn-sm btn-primary grading-nav-link"
+                   href="{{ url_for('submission.detail', submission_id=next_submission.submission_id, assessment_id=grading_assessment_id, status=grading_status) }}">
+                    Next Submission <i class="bi bi-arrow-right ms-1"></i>
+                </a>
+                {% else %}
+                <button class="btn btn-sm btn-outline-secondary" disabled>Next Submission <i class="bi bi-arrow-right ms-1"></i></button>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
+            <div class="card-header bg-white p-4 border-bottom">
+                <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+                    <div>
+                        <span class="badge {% if submission.assessment.assessment_type == 'QUIZ' %}bg-warning-subtle text-warning-emphasis border{% else %}bg-primary-subtle text-primary border{% endif %} mb-2">
+                            {{ submission.assessment.assessment_type }}
+                        </span>
+                        <h2 class="h4 fw-bold text-dark mb-1">{{ submission.assessment.title }}</h2>
+                        <p class="text-muted small mb-0">
+                            <strong>{{ submission.assessment.course.course_code }} - {{ submission.assessment.course.course_name }}</strong>
+                        </p>
+                    </div>
+                    <div>
+                        {% if submission.status == 'GRADED' %}
+                            <span class="badge bg-success fs-6 px-3 py-2"><i class="bi bi-check-circle me-1"></i>GRADED</span>
+                        {% elif submission.status == 'LATE' %}
+                            <span class="badge bg-warning text-dark fs-6 px-3 py-2"><i class="bi bi-clock-history me-1"></i>LATE SUBMISSION</span>
+                        {% elif submission.status == 'AUTO_SUBMITTED' %}
+                            <span class="badge bg-danger fs-6 px-3 py-2"><i class="bi bi-stopwatch me-1"></i>AUTO_SUBMITTED</span>
+                        {% else %}
+                            <span class="badge bg-primary fs-6 px-3 py-2">SUBMITTED</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="card-body p-4">
+                <!-- Student & Submission Metadata -->
+                <div class="row g-3 p-3 bg-light rounded-3 mb-4">
+                    <div class="col-md-3">
+                        <small class="text-muted d-block">Student Name</small>
+                        <span class="fw-semibold text-dark">{{ submission.student.name }}</span>
+                    </div>
+                    <div class="col-md-3">
+                        <small class="text-muted d-block">Registration #</small>
+                        <code>{{ submission.student.registration_number or '—' }}</code>
+                    </div>
+                    <div class="col-md-3">
+                        <small class="text-muted d-block">Submission Time</small>
+                        <span class="small fw-semibold text-dark">{{ submission.submitted_at.strftime('%d %b %Y, %H:%M') }}</span>
+                    </div>
+                    <div class="col-md-3">
+                        <small class="text-muted d-block">Attempt Number</small>
+                        <span class="fw-semibold text-dark">Attempt #{{ submission.attempt_number }} of {{ submission.assessment.allowed_attempts }}</span>
+                    </div>
+                </div>
+
+                <!-- Submitted Work (File or Text Answers) -->
+                <div class="mb-4">
+                    <h6 class="fw-bold text-dark mb-2">Submitted Academic Content:</h6>
+                    
+                    {% if submission.file_path %}
+                    <!-- File Download Card -->
+                    <div class="p-3 border rounded-3 bg-white d-flex align-items-center justify-content-between flex-wrap gap-2">
+                        <div class="d-flex align-items-center">
+                            <i class="bi bi-file-earmark-arrow-down-fill text-primary fs-2 me-3"></i>
+                            <div>
+                                <div class="fw-semibold text-dark">{{ submission.file_path.split('/')[-1] }}</div>
+                                <small class="text-muted">Student uploaded document</small>
+                            </div>
+                        </div>
+                        <a href="{{ url_for('submission.download_file', submission_id=submission.submission_id) }}" class="btn btn-outline-primary btn-sm">
+                            <i class="bi bi-download me-1"></i> Download Submitted File
+                        </a>
+                    </div>
+                    {% endif %}
+
+                    {% if submission.quiz_answers %}
+                    <!-- Online Answers Workspace -->
+                    <div class="p-3 border rounded-3 bg-light text-secondary lh-base mt-2" style="white-space: pre-wrap; font-family: monospace;">{{ submission.quiz_answers }}</div>
+                    {% endif %}
+                </div>
+
+                <!-- Grading Section (Section 34) -->
+                {% if current_user.is_teacher() or current_user.is_admin() %}
+                    <div class="mt-4 pt-4 border-top">
+                        <h5 class="fw-bold text-dark mb-3"><i class="bi bi-pencil-square me-2 text-primary"></i>Evaluation & Scoring</h5>
+                        <form method="POST" action="{{ url_for('submission.grade', submission_id=submission.submission_id) }}" id="gradingForm">
+                            <input type="hidden" name="queue_assessment_id" value="{{ grading_assessment_id or '' }}">
+                            <input type="hidden" name="queue_status" value="{{ grading_status or '' }}">
+                            <div class="row g-3 mb-3">
+                                <div class="col-md-4">
+                                    <label for="marks" class="form-label fw-semibold">
+                                        Marks (out of {{ submission.assessment.total_marks }})
+                                    </label>
+                                    <div class="input-group">
+                                        <input type="number" step="0.5" class="form-control" id="marks" name="marks" value="{{ submission.marks if submission.marks is not none else '' }}" max="{{ submission.assessment.total_marks }}" min="0" required>
+                                        <span class="input-group-text">/ {{ submission.assessment.total_marks }}</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="feedback" class="form-label fw-semibold">Constructive Feedback for Student</label>
+                                <textarea class="form-control" id="feedback" name="feedback" rows="4" placeholder="Enter academic feedback, commendations, or areas of improvement...">{{ submission.feedback or '' }}</textarea>
+                            </div>
+
+                            <button type="submit" class="btn btn-primary fw-semibold px-4" id="saveGradeButton">
+                                <i class="bi bi-check2-circle me-1"></i> Save Grade &amp; Feedback
+                            </button>
+                        </form>
+                    </div>
+                {% else %}
+                    <!-- Student Grade & Feedback View (Section 34) -->
+                    <div class="mt-4 pt-4 border-top">
+                        <h5 class="fw-bold text-dark mb-3"><i class="bi bi-award-fill me-2 text-warning"></i>Assessment Result</h5>
+                        {% if submission.is_graded %}
+                            <div class="p-4 bg-success-subtle bg-opacity-25 rounded-3 border border-success-subtle">
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <div>
+                                        <span class="text-muted small d-block">Awarded Marks</span>
+                                        <h3 class="fw-bold text-success mb-0">{{ submission.marks }} <span class="fs-6 text-muted">/ {{ submission.assessment.total_marks }}</span></h3>
+                                    </div>
+                                    <span class="badge bg-success fs-6 px-3 py-2">Evaluated</span>
+                                </div>
+                                <h6 class="fw-bold text-dark mb-1">Teacher Feedback:</h6>
+                                <p class="text-secondary mb-0 bg-white p-3 rounded border">
+                                    {{ submission.feedback or 'Good submission. No extra remarks provided.' }}
+                                </p>
+                            </div>
+                        {% else %}
+                            <div class="alert alert-info d-flex align-items-center mb-0" role="alert">
+                                <i class="bi bi-hourglass-split fs-4 me-3"></i>
+                                <div>
+                                    <div class="fw-semibold">Evaluation in Progress</div>
+                                    <small>Your submission has been securely recorded and is awaiting teacher evaluation.</small>
+                                </div>
+                            </div>
+                        {% endif %}
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(() => {
+    const form = document.getElementById('gradingForm');
+    if (!form) return;
+    let hasChanges = false;
+    form.querySelectorAll('input:not([type="hidden"]), textarea').forEach((field) => {
+        field.addEventListener('input', () => { hasChanges = true; });
+    });
+    form.addEventListener('submit', () => { hasChanges = false; });
+    document.querySelectorAll('.grading-nav-link').forEach((link) => {
+        link.addEventListener('click', (event) => {
+            if (hasChanges && !window.confirm('You have unsaved grading changes. Leave this submission without saving?')) {
+                event.preventDefault();
+            }
+        });
+    });
+})();
+</script>
+{% endblock %}

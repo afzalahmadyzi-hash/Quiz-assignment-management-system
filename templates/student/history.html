@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+
+{% block title %}Submission History & Results - Student Portal{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-2 pb-3 mb-4 border-bottom">
+    <div>
+        <h1 class="h3 fw-bold text-dark mb-1">Academic Submission History</h1>
+        <p class="text-muted small mb-0">Record of all assignment submissions, quiz attempts, marks, and teacher feedback</p>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm rounded-3 overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Assessment Title</th>
+                    <th>Course</th>
+                    <th>Type</th>
+                    <th>Submitted At</th>
+                    <th>Status</th>
+                    <th>Marks Awarded</th>
+                    <th>Teacher Feedback</th>
+                    <th class="text-end">Details</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for sub in submissions %}
+                <tr>
+                    <td>
+                        <div class="fw-semibold text-dark">{{ sub.assessment.title }}</div>
+                        <small class="text-muted">Attempt #{{ sub.attempt_number }}</small>
+                    </td>
+                    <td>
+                        <span class="badge bg-secondary-subtle text-secondary border">{{ sub.assessment.course.course_code }}</span>
+                    </td>
+                    <td>
+                        <span class="badge {% if sub.assessment.assessment_type == 'QUIZ' %}bg-warning-subtle text-warning-emphasis border{% else %}bg-primary-subtle text-primary border{% endif %}">
+                            {{ sub.assessment.assessment_type }}
+                        </span>
+                    </td>
+                    <td class="small text-muted">{{ sub.submitted_at.strftime('%d %b %Y, %H:%M') }}</td>
+                    <td>
+                        {% if sub.status == 'GRADED' %}
+                            <span class="badge bg-success">GRADED</span>
+                        {% elif sub.status == 'LATE' %}
+                            <span class="badge bg-warning text-dark"><i class="bi bi-clock-history me-1"></i>LATE</span>
+                        {% elif sub.status == 'AUTO_SUBMITTED' %}
+                            <span class="badge bg-danger">AUTO_SUBMITTED</span>
+                        {% else %}
+                            <span class="badge bg-primary">SUBMITTED</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if sub.marks is not none %}
+                            <strong class="text-success fs-6">{{ sub.marks }}</strong> / {{ sub.assessment.total_marks }}
+                        {% else %}
+                            <span class="text-muted">Pending Evaluation</span>
+                        {% endif %}
+                    </td>
+                    <td class="small">
+                        {% if sub.feedback %}
+                            <span class="text-dark">{{ sub.feedback }}</span>
+                        {% else %}
+                            <span class="text-muted fst-italic">No feedback entered yet</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end">
+                        <a href="{{ url_for('submission.detail', submission_id=sub.submission_id) }}" class="btn btn-sm btn-outline-primary">
+                            <i class="bi bi-file-earmark-text"></i> View
+                        </a>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="8" class="text-center py-4 text-muted">You have not submitted any assessments yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

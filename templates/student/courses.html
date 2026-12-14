@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block title %}My Courses - Student Portal{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-2 pb-3 mb-4 border-bottom">
+    <div>
+        <h1 class="h3 fw-bold text-dark mb-1">My Enrolled Courses</h1>
+        <p class="text-muted small mb-0">Academic courses you are currently attending this semester</p>
+    </div>
+</div>
+
+<div class="row g-4">
+    {% for e in enrollments %}
+    <div class="col-md-6 col-lg-4">
+        <div class="card border-0 shadow-sm rounded-3 p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="badge bg-primary fs-6 px-3 py-2 rounded-pill">{{ e.course.course_code }}</span>
+                <span class="badge bg-success-subtle text-success border">{{ e.course.semester }} {{ e.course.academic_year }}</span>
+            </div>
+            <h5 class="fw-bold text-dark mt-2 mb-1">{{ e.course.course_name }}</h5>
+            <p class="text-muted small mb-2">{{ e.course.department.department_name }}</p>
+
+            <div class="small text-muted py-2 border-top border-bottom mb-3">
+                <i class="bi bi-person-badge me-1"></i> Instructor: <strong>{{ e.course.teacher.name if e.course.teacher else 'Staff' }}</strong>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center mt-auto">
+                <span class="badge bg-light text-dark border"><i class="bi bi-calendar3 me-1"></i>Enrolled: {{ e.enrollment_date.strftime('%d %b %Y') }}</span>
+                <a href="{{ url_for('student.dashboard') }}" class="btn btn-sm btn-outline-primary">
+                    Assessments
+                </a>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="col-12 text-center py-5">
+        <i class="bi bi-journal-x fs-1 text-muted"></i>
+        <h5 class="mt-3 text-muted">You are not enrolled in any courses yet. Please contact your administrator.</h5>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

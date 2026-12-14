@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+
+{% block title %}Academic Integrity Monitoring - Teacher Portal{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-2 pb-3 mb-4 border-bottom">
+    <div>
+        <h1 class="h3 fw-bold text-dark mb-1">Academic Integrity Activity Monitoring</h1>
+        <p class="text-muted small mb-0">Observed browser interactions, activity events, and student warnings for review</p>
+    </div>
+</div>
+
+<!-- Privacy & Neutral Principle Note (Section 36) -->
+<div class="alert alert-secondary d-flex align-items-start border shadow-sm mb-4" role="alert">
+    <i class="bi bi-info-circle-fill text-primary fs-4 me-3 mt-1"></i>
+    <div class="small">
+        <strong>Academic Review Principle:</strong> Activity logs record observed client-side browser events (tab switching, window focus changes, clipboard events, and fullscreen exits). These records represent factual behavioral indicators to assist instructor evaluation and should <em>not</em> be treated as automated proof of academic misconduct.
+    </div>
+</div>
+
+<!-- Filters -->
+<form method="GET" action="{{ url_for('teacher.activity_logs') }}" class="row g-2 mb-4 bg-white p-3 rounded-3 shadow-sm">
+    <div class="col-md-6">
+        <label class="form-label small fw-bold text-muted mb-1">Assessment</label>
+        <select name="assessment_id" class="form-select form-select-sm" onchange="this.form.submit()">
+            <option value="">All Assessments</option>
+            {% for a in assessments %}
+                <option value="{{ a.assessment_id }}" {% if current_assessment_id == a.assessment_id %}selected{% endif %}>
+                    {{ a.title }} ({{ a.course.course_code }})
+                </option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-md-4">
+        <label class="form-label small fw-bold text-muted mb-1">Observed Event Type</label>
+        <select name="event_type" class="form-select form-select-sm" onchange="this.form.submit()">
+            <option value="">All Events</option>
+            <option value="TAB_SWITCH" {% if current_event_type == 'TAB_SWITCH' %}selected{% endif %}>TAB_SWITCH</option>
+            <option value="WINDOW_BLUR" {% if current_event_type == 'WINDOW_BLUR' %}selected{% endif %}>WINDOW_BLUR</option>
+            <option value="WINDOW_FOCUS" {% if current_event_type == 'WINDOW_FOCUS' %}selected{% endif %}>WINDOW_FOCUS</option>
+            <option value="COPY_ATTEMPT" {% if current_event_type == 'COPY_ATTEMPT' %}selected{% endif %}>COPY_ATTEMPT</option>
+            <option value="PASTE_ATTEMPT" {% if current_event_type == 'PASTE_ATTEMPT' %}selected{% endif %}>PASTE_ATTEMPT</option>
+            <option value="FULLSCREEN_EXIT" {% if current_event_type == 'FULLSCREEN_EXIT' %}selected{% endif %}>FULLSCREEN_EXIT</option>
+            <option value="RIGHT_CLICK" {% if current_event_type == 'RIGHT_CLICK' %}selected{% endif %}>RIGHT_CLICK</option>
+        </select>
+    </div>
+    <div class="col-md-2 d-flex align-items-end">
+        <a href="{{ url_for('teacher.activity_logs') }}" class="btn btn-sm btn-outline-secondary w-100">Reset</a>
+    </div>
+</form>
+
+<div class="row g-4 mb-4">
+    <!-- Logged Events Table -->
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm rounded-3 overflow-hidden">
+            <div class="card-header bg-white py-3">
+                <h6 class="fw-bold mb-0"><i class="bi bi-clock-history me-2 text-primary"></i>Recorded Activity Log Stream</h6>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Student</th>
+                            <th>Assessment</th>
+                            <th>Event Type</th>
+                            <th>Event Details</th>
+                            <th>Time</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for log in logs %}
+                        <tr>
+                            <td class="fw-semibold">{{ log.student.name }}</td>
+                            <td class="small">{{ log.assessment.title[:20] }}...</td>
+                            <td>
+                                {% if log.event_type in ['TAB_SWITCH', 'FULLSCREEN_EXIT'] %}
+                                    <span class="badge bg-warning text-dark border">{{ log.event_type }}</span>
+                                {% elif log.event_type in ['COPY_ATTEMPT', 'PASTE_ATTEMPT'] %}
+                                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle">{{ log.event_type }}</span>
+                                {% else %}
+                                    <span class="badge bg-secondary-subtle text-secondary border">{{ log.event_type }}</span>
+                                {% endif %}
+                            </td>
+                            <td class="small text-muted">{{ log.event_description or '—' }}</td>
+                            <td class="small text-nowrap text-muted">{{ log.event_time.strftime('%H:%M:%S') }}</td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="5" class="text-center py-4 text-muted">No activity events recorded.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Warnings Table -->
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm rounded-3 overflow-hidden">
+            <div class="card-header bg-white py-3">
+                <h6 class="fw-bold mb-0 text-danger"><i class="bi bi-exclamation-triangle-fill me-2"></i>Triggered Warnings Issued</h6>
+            </div>
+            <div class="card-body p-0">
+                <ul class="list-group list-group-flush">
+                    {% for w in warnings %}
+                    <li class="list-group-item p-3">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="fw-bold text-dark">{{ w.student.name }}</span>
+                            <span class="badge bg-danger">Notice #{{ w.warning_count }}</span>
+                        </div>
+                        <div class="small text-muted mb-1">{{ w.warning_message }}</div>
+                        <small class="text-secondary">{{ w.assessment.title[:22] }}... &bull; {{ w.created_at.strftime('%H:%M:%S') }}</small>
+                    </li>
+                    {% else %}
+                    <li class="list-group-item text-center py-4 text-muted">No warnings issued yet.</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

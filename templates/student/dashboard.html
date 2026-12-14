@@ -1,0 +1,190 @@
+{% extends "base.html" %}
+
+{% block title %}Student Assessment Portal - QAMS{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap align-items-center gap-3 pt-2 pb-3 mb-4 page-heading">
+    <div>
+        <span class="eyebrow">UET Mardan · Student portal</span>
+        <h1 class="h3 fw-bold mb-1">Student Assessment Dashboard</h1>
+        <p class="small text-muted mb-1">Good day, {{ current_user.name.split(' ')[0] }}.</p>
+        <p class="text-muted mb-0">Track your courses, assessments, submissions, and academic progress.</p>
+    </div>
+    <div class="profile-summary"><i class="bi bi-person-circle"></i><div><strong>{{ current_user.name }}</strong><small>{{ current_user.registration_number or 'Student' }} · {{ current_user.department.department_name if current_user.department else '—' }}</small></div></div>
+</div>
+
+<!-- 6 Student Metric Summary Cards (Section 22) -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-4 col-xl">
+        <div class="card card-stat p-3">
+            <div class="d-flex align-items-center">
+                <div class="stat-icon-box bg-primary-subtle text-primary me-3">
+                    <i class="bi bi-book-half"></i>
+                </div>
+                <div>
+                    <span class="text-muted small fw-medium">My Courses</span>
+                    <h3 class="fw-bold mb-0 text-dark">{{ total_courses }}</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl">
+        <div class="card card-stat p-3">
+            <div class="d-flex align-items-center">
+                <div class="stat-icon-box bg-success-subtle text-success me-3">
+                    <i class="bi bi-file-earmark-code"></i>
+                </div>
+                <div>
+                    <span class="text-muted small fw-medium">Active Assignments</span>
+                    <h3 class="fw-bold mb-0 text-dark">{{ active_assignments }}</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl">
+        <div class="card card-stat p-3">
+            <div class="d-flex align-items-center">
+                <div class="stat-icon-box bg-warning-subtle text-warning me-3">
+                    <i class="bi bi-stopwatch-fill"></i>
+                </div>
+                <div>
+                    <span class="text-muted small fw-medium">Active Quizzes</span>
+                    <h3 class="fw-bold mb-0 text-dark">{{ active_quizzes }}</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl">
+        <div class="card card-stat p-3">
+            <div class="d-flex align-items-center">
+                <div class="stat-icon-box bg-danger-subtle text-danger me-3">
+                    <i class="bi bi-exclamation-circle-fill"></i>
+                </div>
+                <div>
+                    <span class="text-muted small fw-medium">Pending Tasks</span>
+                    <h3 class="fw-bold mb-0 text-dark">{{ pending_submissions }}</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl">
+        <div class="card card-stat p-3">
+            <div class="d-flex align-items-center">
+                <div class="stat-icon-box bg-info-subtle text-info me-3">
+                    <i class="bi bi-check2-all"></i>
+                </div>
+                <div>
+                    <span class="text-muted small fw-medium">Completed</span>
+                    <h3 class="fw-bold mb-0 text-dark">{{ completed_assessments }}</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Assessment Table (SRS 22) -->
+<div class="card border-0 shadow-sm rounded-3 overflow-hidden mb-4">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <h6 class="fw-bold mb-0"><i class="bi bi-journal-text me-2 text-primary"></i>Available Course Assessments</h6>
+        <span class="badge bg-light text-dark border">{{ assessment_items | length }} Total</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Assessment Title</th>
+                    <th>Course</th>
+                    <th>Type</th>
+                    <th>Total Marks</th>
+                    <th>Deadline</th>
+                    <th>Status</th>
+                    <th class="text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in assessment_items %}
+                <tr>
+                    <td>
+                        <div class="fw-semibold text-dark">{{ item.assessment.title }}</div>
+                        {% if item.assessment.time_limit_minutes %}
+                            <small class="text-muted"><i class="bi bi-clock me-1"></i>{{ item.assessment.time_limit_minutes }} mins limit</small>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <span class="badge bg-secondary-subtle text-secondary border">{{ item.assessment.course.course_code }}</span>
+                        <div class="small text-muted">{{ item.assessment.course.course_name }}</div>
+                    </td>
+                    <td>
+                        <span class="badge {% if item.assessment.assessment_type == 'QUIZ' %}bg-warning-subtle text-warning-emphasis border{% else %}bg-primary-subtle text-primary border{% endif %}">
+                            {{ item.assessment.assessment_type }}
+                        </span>
+                    </td>
+                    <td><strong>{{ item.assessment.total_marks }}</strong> pts</td>
+                    <td class="small {% if item.assessment.is_past_deadline() %}text-danger fw-bold{% else %}text-muted{% endif %}">
+                        {{ item.assessment.deadline.strftime('%d %b %Y, %H:%M') }}
+                    </td>
+                    <td>
+                        {% if item.submission %}
+                            {% if item.submission.status == 'GRADED' %}
+                                <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Graded ({{ item.submission.marks }}/{{ item.assessment.total_marks }})</span>
+                            {% elif item.submission.status == 'LATE' %}
+                                <span class="badge bg-warning text-dark"><i class="bi bi-clock-history me-1"></i>Submitted Late</span>
+                            {% elif item.submission.status == 'AUTO_SUBMITTED' %}
+                                <span class="badge bg-danger">Auto-Submitted</span>
+                            {% else %}
+                                <span class="badge bg-primary">Submitted</span>
+                            {% endif %}
+                        {% else %}
+                            <span class="badge {% if item.status_label == 'Missing' %}bg-secondary{% elif item.status_label == 'Upcoming' %}bg-info-subtle text-info-emphasis border{% elif item.status_label == 'Assigned' %}bg-primary{% else %}bg-success{% endif %}">
+                                {{ item.status_label }}
+                            </span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end">
+                        {% if item.submission and item.submission.is_graded %}
+                            <a href="{{ url_for('submission.detail', submission_id=item.submission.submission_id) }}" class="btn btn-sm btn-outline-success">
+                                <i class="bi bi-award me-1"></i> View Result
+                            </a>
+                        {% elif item.submission %}
+                            <a href="{{ url_for('submission.detail', submission_id=item.submission.submission_id) }}" class="btn btn-sm btn-outline-secondary">
+                                <i class="bi bi-file-earmark-check me-1"></i> Submission
+                            </a>
+                        {% elif item.assessment.assessment_type == 'QUIZ' and item.assessment.is_available_to_students() %}
+                            <a href="{{ url_for('assessment.take', assessment_id=item.assessment.assessment_id) }}" class="btn btn-sm btn-warning fw-semibold">
+                                <i class="bi bi-play-circle-fill me-1"></i> Start Quiz
+                            </a>
+                        {% else %}
+                            <a href="{{ url_for('assessment.detail', assessment_id=item.assessment.assessment_id) }}" class="btn btn-sm btn-primary">
+                                <i class="bi bi-folder2-open me-1"></i> Open
+                            </a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="7" class="text-center py-4 text-muted">No assessments currently assigned in your enrolled courses.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Upcoming Deadlines Card -->
+<div class="card border-0 shadow-sm rounded-3 p-3">
+    <h6 class="fw-bold mb-3 text-dark"><i class="bi bi-calendar-check me-2 text-warning"></i>Urgent Deadlines Tracker</h6>
+    <div class="row g-2">
+        {% for a in upcoming_deadlines %}
+        <div class="col-md-6 col-lg-4">
+            <div class="p-3 bg-light rounded-3 border">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="badge bg-secondary-subtle text-secondary">{{ a.course.course_code }}</span>
+                    <small class="text-danger fw-bold">{{ a.deadline.strftime('%d %b %H:%M') }}</small>
+                </div>
+                <div class="fw-semibold text-truncate">{{ a.title }}</div>
+            </div>
+        </div>
+        {% else %}
+        <div class="col-12 text-muted small">No immediate deadlines pending! You are all caught up.</div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

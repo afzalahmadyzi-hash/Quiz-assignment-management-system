@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% block title %}Taking Quiz: {{ assessment.title }} - QAMS{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-12 col-lg-10">
+        <div class="card border-0 shadow-sm rounded-4 mb-4 timer-banner sticky-top" style="top:70px;z-index:1020;">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <div>
+                    <small class="text-white-50 text-uppercase">Time remaining</small>
+                    <div id="qams-timer-countdown" class="timer-countdown">--:--</div>
+                </div>
+                <div class="warning-pill">
+                    <i class="bi bi-shield-exclamation me-1"></i>
+                    Warnings: <span id="qams-warning-count">{{ submission.warning_count or 0 }}</span> / {{ assessment.max_warnings }}
+                </div>
+                <button type="button" id="qams-fullscreen-btn" class="btn btn-sm btn-outline-light">Fullscreen</button>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-header bg-white p-4">
+                <h3 class="h4 fw-bold mb-1">{{ assessment.title }}</h3>
+                <p class="text-muted mb-0">Attempt #{{ attempt_number }} · {{ questions|length }} questions · {{ assessment.total_marks }} marks</p>
+            </div>
+            <div class="card-body p-4 p-md-5">
+                {% if assessment.instructions %}
+                <div class="alert alert-info">{{ assessment.instructions }}</div>
+                {% endif %}
+                {% if questions %}
+                <form id="qams-assessment-form" method="POST" action="{{ url_for('submission.quiz_submit', assessment_id=assessment.assessment_id) }}">
+                    <input type="hidden" name="quiz_answers" id="quiz_answers" value="{{ submission.quiz_answers or '{}' }}">
+                    <input type="hidden" name="is_auto_submit" id="is_auto_submit_input" value="0">
+                    <div id="question-pages">
+                    {% for question in questions %}
+                        <section class="question-page {% if not loop.first %}d-none{% endif %}" data-index="{{ loop.index0 }}" data-question-id="{{ question.question_id }}">
+                            <div class="d-flex justify-content-between mb-3">
+                                <span class="badge bg-primary">Question {{ loop.index }} of {{ questions|length }}</span>
+                                <span class="text-muted">{{ question.marks }} marks</span>
+                            </div>
+                            <h5 class="fw-bold mb-4">{{ question.question_text }}</h5>
+                            {% if question.question_type == 'WRITTEN' %}
+                            <textarea class="form-control answer-text" rows="6" data-question-id="{{ question.question_id }}" placeholder="Write your answer here..."></textarea>
+                            {% else %}
+                            {% for key, value in question.options().items() %}
+                            <label class="d-block border rounded-3 p-3 mb-2 option-row">
+                                <input class="form-check-input me-2 answer-option" type="radio" name="question_{{ question.question_id }}" value="{{ key }}" data-question-id="{{ question.question_id }}">
+                                <strong>{{ key }}.</strong> {{ value }}
+                            </label>
+                            {% endfor %}
+                            {% endif %}
+                        </section>
+                    {% endfor %}
+                    </div>
+                    <div class="d-flex justify-content-between mt-4 pt-3 border-top">
+                        <button type="button" class="btn btn-outline-secondary" id="previous-question">Previous</button>
+                        <button type="button" class="btn btn-primary" id="next-question">Next</button>
+                        <button type="button" class="btn btn-success d-none" id="review-quiz">Review & Submit</button>
+                    </div>
+                    <div id="review-panel" class="d-none mt-4 border-top pt-4">
+                        <h5 class="fw-bold">Final Review</h5>
+                        <p class="text-muted">Review your selected answers before submitting. Unanswered questions receive zero marks.</p>
+                        <div id="review-list" class="mb-3"></div>
+                        <button type="submit" class="btn btn-success btn-lg" onclick="return confirm('Submit this quiz attempt now?');">Submit Quiz</button>
+                    </div>
+                </form>
+                {% else %}
+                <div class="alert alert-warning">This quiz has no MCQ questions yet. Ask the teacher to add questions before attempting it.</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+<div class="modal fade" id="qams-warning-modal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content border-danger">
+        <div class="modal-header bg-danger text-white"><h5 id="qams-warning-title">Academic Activity Notice</h5></div>
+        <div class="modal-body"><p id="qams-warning-msg"></p></div>
+        <div class="modal-footer"><button class="btn btn-danger" data-bs-dismiss="modal">I Understand</button></div>
+    </div></div>
+</div>
+{% endblock %}
+{% block extra_scripts %}
+<script>
+window.QAMS_CONFIG = {
+    assessmentId: {{ assessment.assessment_id }},
+    endTimeEpochMs: {{ quiz_end_time|int }},
+    logEventUrl: "{{ url_for('submission.log_event_api') }}",
+    recordWarningUrl: "{{ url_for('submission.record_warning_api') }}",
+    saveAnswerUrl: "{{ url_for('submission.save_quiz_answer', assessment_id=assessment.assessment_id) }}",
+    maxWarnings: {{ assessment.max_warnings }},
+    answerState: {{ (submission.quiz_answers or '{}')|safe }}
+};
+</script>
+<script src="{{ url_for('static', filename='js/academic_integrity.js') }}"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const pages = [...document.querySelectorAll('.question-page')];
+    if (!pages.length) return;
+    let index = 0;
+    const state = window.QAMS_CONFIG.answerState || {};
+    const hidden = document.getElementById('quiz_answers');
+    const previous = document.getElementById('previous-question');
+    const next = document.getElementById('next-question');
+    const review = document.getElementById('review-quiz');
+    const panel = document.getElementById('review-panel');
+
+    Object.entries(state).forEach(([questionId, answer]) => {
+        const input = document.querySelector(`[data-question-id="${questionId}"][value="${answer}"]`);
+        if (input) input.checked = true;
+        const textarea = document.querySelector(`textarea[data-question-id="${questionId}"]`);
+        if (textarea) textarea.value = answer;
+    });
+
+    function render() {
+        pages.forEach((page, i) => page.classList.toggle('d-none', i !== index));
+        previous.disabled = index === 0;
+        next.classList.toggle('d-none', index === pages.length - 1);
+        review.classList.toggle('d-none', index !== pages.length - 1);
+    }
+    function save(input) {
+        state[input.dataset.questionId] = input.value;
+        hidden.value = JSON.stringify(state);
+        fetch(window.QAMS_CONFIG.saveAnswerUrl, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest'},
+            body: JSON.stringify({question_id: input.dataset.questionId, answer: input.value})
+        });
+    }
+    document.querySelectorAll('.answer-option').forEach(input => input.addEventListener('change', () => save(input)));
+    document.querySelectorAll('.answer-text').forEach(input => input.addEventListener('input', () => save(input)));
+    previous.addEventListener('click', () => { if (index > 0) { index--; render(); } });
+    next.addEventListener('click', () => { if (index < pages.length - 1) { index++; render(); } });
+    review.addEventListener('click', () => {
+        document.getElementById('review-list').innerHTML = pages.map((page, i) => {
+            const answer = state[page.dataset.questionId] || 'Not answered';
+            return `<div class="d-flex justify-content-between border-bottom py-2"><span>Question ${i + 1}</span><strong>${answer}</strong></div>`;
+        }).join('');
+        panel.classList.remove('d-none');
+        review.classList.add('d-none');
+    });
+    render();
+});
+</script>
+{% endblock %}

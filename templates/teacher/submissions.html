@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+
+{% block title %}Student Submissions & Evaluation - Teacher Portal{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-2 pb-3 mb-4 border-bottom">
+    <div>
+        <h1 class="h3 fw-bold text-dark mb-1">Submissions & Grading</h1>
+        <p class="text-muted small mb-0">Evaluate student work, identify late attempts, and enter marks with feedback</p>
+    </div>
+</div>
+
+<!-- Filters Form -->
+<form method="GET" action="{{ url_for('teacher.submissions') }}" class="row g-2 mb-4 bg-white p-3 rounded-3 shadow-sm">
+    <div class="col-md-6">
+        <label class="form-label small fw-bold text-muted mb-1">Filter by Assessment</label>
+        <select name="assessment_id" class="form-select form-select-sm" onchange="this.form.submit()">
+            <option value="">All Assessments</option>
+            {% for a in assessments %}
+                <option value="{{ a.assessment_id }}" {% if current_assessment_id == a.assessment_id %}selected{% endif %}>
+                    [{{ a.course.course_code }}] {{ a.title }} ({{ a.assessment_type }})
+                </option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-md-4">
+        <label class="form-label small fw-bold text-muted mb-1">Filter by Status</label>
+        <select name="status" class="form-select form-select-sm" onchange="this.form.submit()">
+            <option value="">All Statuses</option>
+            <option value="SUBMITTED" {% if current_status == 'SUBMITTED' %}selected{% endif %}>SUBMITTED</option>
+            <option value="LATE" {% if current_status == 'LATE' %}selected{% endif %}>LATE</option>
+            <option value="GRADED" {% if current_status == 'GRADED' %}selected{% endif %}>GRADED</option>
+            <option value="AUTO_SUBMITTED" {% if current_status == 'AUTO_SUBMITTED' %}selected{% endif %}>AUTO_SUBMITTED</option>
+        </select>
+    </div>
+    <div class="col-md-2 d-flex align-items-end">
+        <a href="{{ url_for('teacher.submissions') }}" class="btn btn-sm btn-outline-secondary w-100">Reset</a>
+    </div>
+</form>
+
+<div class="card border-0 shadow-sm rounded-3 overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Student Name</th>
+                    <th>Registration #</th>
+                    <th>Assessment</th>
+                    <th>Attempt</th>
+                    <th>Submission Time</th>
+                    <th>Status</th>
+                    <th>Marks</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for sub in submissions %}
+                <tr>
+                    <td class="fw-semibold text-dark">{{ sub.student.name }}</td>
+                    <td><code>{{ sub.student.registration_number or '—' }}</code></td>
+                    <td>
+                        <div class="small fw-semibold">{{ sub.assessment.title }}</div>
+                        <span class="badge bg-secondary-subtle text-secondary border small">{{ sub.assessment.course.course_code }}</span>
+                    </td>
+                    <td><span class="badge bg-light text-dark border">Attempt #{{ sub.attempt_number }}</span></td>
+                    <td class="small text-muted">
+                        {{ sub.submitted_at.strftime('%d %b %Y, %H:%M') }}
+                    </td>
+                    <td>
+                        {% if sub.status == 'GRADED' %}
+                            <span class="badge bg-success">GRADED</span>
+                        {% elif sub.status == 'LATE' %}
+                            <span class="badge bg-warning text-dark"><i class="bi bi-clock-history me-1"></i>LATE</span>
+                        {% elif sub.status == 'AUTO_SUBMITTED' %}
+                            <span class="badge bg-danger">AUTO_SUBMITTED</span>
+                        {% else %}
+                            <span class="badge bg-primary">SUBMITTED</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if sub.marks is not none %}
+                            <span class="fw-bold text-success">{{ sub.marks }}</span> / {{ sub.assessment.total_marks }}
+                        {% else %}
+                            <span class="text-muted">— / {{ sub.assessment.total_marks }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end">
+                        <a href="{{ url_for('submission.detail', submission_id=sub.submission_id, assessment_id=current_assessment_id, status=current_status) }}" class="btn btn-sm btn-primary">
+                            <i class="bi bi-pencil-square me-1"></i> Grade / Review
+                        </a>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="8" class="text-center py-4 text-muted">No submissions found matching criteria.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

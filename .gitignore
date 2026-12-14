@@ -1,0 +1,46 @@
+# Virtual Environment
+venv/
+.venv/
+env/
+ENV/
+
+# Environment Variables
+.env
+
+# Python Bytecode and Cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Flask & SQLite Instance
+instance/
+*.sqlite3
+*.db
+
+# Uploads runtime files (keep directory structure)
+uploads/assignments/*
+uploads/quizzes/*
+uploads/submissions/*
+!uploads/assignments/.gitkeep
+!uploads/quizzes/.gitkeep
+!uploads/submissions/.gitkeep
+
+# IDE & Operating System
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+.env
+venv/
+.venv/
+__pycache__/
+*.db
+instance/
+uploads/

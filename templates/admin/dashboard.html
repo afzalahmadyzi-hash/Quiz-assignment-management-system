@@ -1,0 +1,274 @@
+{% extends "base.html" %}
+
+{% block title %}System Administrator Dashboard - QAMS{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap align-items-center gap-3 mb-4 page-heading">
+    <div>
+        <span class="eyebrow">UET Mardan · Administration</span>
+        <h1 class="h3 fw-bold mb-1">Administrator Control Center</h1>
+        <p class="text-muted mb-0">Monitor academic operations, users, courses, and assessment activity.</p>
+    </div>
+    <div class="btn-toolbar gap-2">
+        <a href="{{ url_for('admin.users') }}" class="btn btn-outline-primary"><i class="bi bi-person-plus me-1"></i> Manage Users</a>
+        <a href="{{ url_for('admin.courses') }}" class="btn btn-primary"><i class="bi bi-journal-plus me-1"></i> Add Course</a>
+    </div>
+</div>
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-white"><h6 class="fw-bold mb-0"><i class="bi bi-person-check me-2 text-primary"></i>Recent Enrollments</h6></div>
+    <div class="table-responsive">
+        <table class="table table-sm table-hover mb-0">
+            <thead class="table-light"><tr><th>Student</th><th>Course</th><th>Department</th><th>Date</th></tr></thead>
+            <tbody>{% for enrollment in recent_enrollments %}<tr><td>{{ enrollment.student.name }}</td><td>{{ enrollment.course.course_code }}</td><td>{{ enrollment.course.department.department_name }}</td><td>{{ enrollment.enrollment_date.strftime('%d %b %Y') }}</td></tr>{% else %}<tr><td colspan="4" class="text-center text-muted">No enrollments yet.</td></tr>{% endfor %}</tbody>
+        </table>
+    </div>
+</div>
+<!-- 8 Metric Summary Cards (Section 5.2) -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="card card-stat p-3">
+            <div class="d-flex align-items-center">
+                <div class="stat-icon-box bg-primary-subtle text-primary me-3">
+                    <i class="bi bi-mortarboard-fill"></i>
+                </div>
+                <div>
+                    <span class="text-muted small fw-medium">Total Students</span>
+                    <h3 class="fw-bold mb-0 text-dark">{{ total_students }}</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card card-stat p-3">
+            <div class="d-flex align-items-center">
+                <div class="stat-icon-box bg-info-subtle text-info me-3">
+                    <i class="bi bi-person-video3"></i>
+                </div>
+                <div>
+                    <span class="text-muted small fw-medium">Total Teachers</span>
+                    <h3 class="fw-bold mb-0 text-dark">{{ total_teachers }}</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card card-stat p-3">
+            <div class="d-flex align-items-center">
+                <div class="stat-icon-box bg-warning-subtle text-warning me-3">
+                    <i class="bi bi-diagram-3-fill"></i>
+                </div>
+                <div>
+                    <span class="text-muted small fw-medium">Departments</span>
+                    <h3 class="fw-bold mb-0 text-dark">{{ total_departments }}</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card card-stat p-3">
+            <div class="d-flex align-items-center">
+                <div class="stat-icon-box bg-success-subtle text-success me-3">
+                    <i class="bi bi-journal-code"></i>
+                </div>
+                <div>
+                    <span class="text-muted small fw-medium">Active Courses</span>
+                    <h3 class="fw-bold mb-0 text-dark">{{ total_courses }}</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-6 col-lg-3">
+        <div class="card card-stat p-3">
+            <div class="d-flex align-items-center">
+                <div class="stat-icon-box bg-danger-subtle text-danger me-3">
+                    <i class="bi bi-file-earmark-medical-fill"></i>
+                </div>
+                <div>
+                    <span class="text-muted small fw-medium">Assessments</span>
+                    <h3 class="fw-bold mb-0 text-dark">{{ total_assessments }}</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card card-stat p-3">
+            <div class="d-flex align-items-center">
+                <div class="stat-icon-box bg-primary-subtle text-primary me-3">
+                    <i class="bi bi-cloud-arrow-up-fill"></i>
+                </div>
+                <div>
+                    <span class="text-muted small fw-medium">Submissions</span>
+                    <h3 class="fw-bold mb-0 text-dark">{{ total_submissions }}</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card card-stat p-3">
+            <div class="d-flex align-items-center">
+                <div class="stat-icon-box bg-success-subtle text-success me-3">
+                    <i class="bi bi-check-circle-fill"></i>
+                </div>
+                <div>
+                    <span class="text-muted small fw-medium">Active Accounts</span>
+                    <h3 class="fw-bold mb-0 text-dark">{{ active_users }}</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card card-stat p-3">
+            <div class="d-flex align-items-center">
+                <div class="stat-icon-box bg-secondary-subtle text-secondary me-3">
+                    <i class="bi bi-slash-circle-fill"></i>
+                </div>
+                <div>
+                    <span class="text-muted small fw-medium">Inactive Accounts</span>
+                    <h3 class="fw-bold mb-0 text-dark">{{ inactive_users }}</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row (Section 5.2) -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm rounded-3 p-3 h-100">
+            <h6 class="fw-bold text-dark mb-3"><i class="bi bi-bar-chart-fill me-2 text-primary"></i>Students by Academic Department</h6>
+            <div style="height: 260px;">
+                <canvas id="deptChart"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-3">
+        <div class="card border-0 shadow-sm rounded-3 p-3 h-100">
+            <h6 class="fw-bold text-dark mb-3"><i class="bi bi-pie-chart-fill me-2 text-warning"></i>Assessments Distribution</h6>
+            <div style="height: 260px;">
+                <canvas id="assessmentChart"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-3">
+        <div class="card border-0 shadow-sm rounded-3 p-3 h-100">
+            <h6 class="fw-bold text-dark mb-3"><i class="bi bi-pie-chart me-2 text-success"></i>Submission Status</h6>
+            <div style="height: 260px;">
+                <canvas id="submissionChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Tables: Recent Users -->
+<div class="row g-4">
+    <div class="col-12">
+        <div class="card border-0 shadow-sm rounded-3 overflow-hidden">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <h6 class="fw-bold mb-0"><i class="bi bi-people me-2 text-primary"></i>Recently Registered Users</h6>
+                <a href="{{ url_for('admin.users') }}" class="small text-decoration-none">View All</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Name</th>
+                            <th>Role</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for u in recent_users %}
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">{{ u.name }}</div>
+                                <div class="text-muted small">{{ u.email }}</div>
+                            </td>
+                            <td>
+                                {% if u.role == 'ADMIN' %}
+                                    <span class="badge badge-role-admin">ADMIN</span>
+                                {% elif u.role == 'TEACHER' %}
+                                    <span class="badge badge-role-teacher">TEACHER</span>
+                                {% else %}
+                                    <span class="badge badge-role-student">STUDENT</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if u.status == 'ACTIVE' %}
+                                    <span class="badge bg-success">Active</span>
+                                {% else %}
+                                    <span class="badge bg-danger">Inactive</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // 1. Department Distribution Bar Chart
+    const deptCtx = document.getElementById('deptChart').getContext('2d');
+    new Chart(deptCtx, {
+        type: 'bar',
+        data: {
+            labels: {{ dept_labels | tojson }},
+            datasets: [{
+                label: 'Enrolled Students',
+                data: {{ dept_data | tojson }},
+                backgroundColor: '#3182ce',
+                borderRadius: 6
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+        }
+    });
+
+    // 2. Assessments Type Doughnut Chart
+    const assessCtx = document.getElementById('assessmentChart').getContext('2d');
+    new Chart(assessCtx, {
+        type: 'doughnut',
+        data: {
+            labels: ['Assignments', 'Quizzes'],
+            datasets: [{
+                data: [{{ total_assignments }}, {{ total_quizzes }}],
+                backgroundColor: ['#2b6cb0', '#dd6b20']
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { position: 'bottom' } }
+        }
+    });
+
+    // 3. Submissions Status Pie Chart
+    const subCtx = document.getElementById('submissionChart').getContext('2d');
+    new Chart(subCtx, {
+        type: 'doughnut',
+        data: {
+            labels: ['Graded', 'Submitted', 'Late', 'Auto-Submit'],
+            datasets: [{
+                data: [{{ graded_count }}, {{ submitted_count }}, {{ late_count }}, {{ auto_count }}],
+                backgroundColor: ['#38a169', '#3182ce', '#dd6b20', '#e53e3e']
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { position: 'bottom' } }
+        }
+    });
+});
+</script>
+{% endblock %}

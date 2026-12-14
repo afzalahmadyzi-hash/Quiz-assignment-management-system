@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+
+{% block title %}Instructor Dashboard - QAMS{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap align-items-center gap-3 pt-2 pb-3 mb-4 page-heading">
+    <div>
+        <span class="eyebrow">UET Mardan · Teaching workspace</span>
+        <h1 class="h3 fw-bold mb-1">Instructor Dashboard</h1>
+        <p class="text-muted mb-0">Welcome back, {{ current_user.name }} · Department of {{ current_user.department.department_name if current_user.department else 'Faculty' }}</p>
+    </div>
+    <div class="btn-toolbar mb-2 mb-md-0 gap-2">
+        <a href="{{ url_for('assessment.create', type='ASSIGNMENT') }}" class="btn btn-sm btn-outline-primary">
+            <i class="bi bi-file-earmark-plus me-1"></i> Create Assignment
+        </a>
+        <div class="btn-group">
+            <a href="{{ url_for('assessment.create', type='QUIZ', quiz_type='QUESTION') }}" class="btn btn-sm btn-outline-primary">Question-Based Quiz</a>
+            <a href="{{ url_for('assessment.create', type='QUIZ', quiz_type='MCQ') }}" class="btn btn-sm btn-primary">MCQ Quiz</a>
+            <a href="{{ url_for('assessment.create', type='QUIZ', quiz_type='BOTH') }}" class="btn btn-sm btn-outline-primary">Both</a>
+        </div>
+    </div>
+</div>
+
+<div class="alert alert-info border-0 shadow-sm d-flex justify-content-between align-items-center mb-4">
+    <span><i class="bi bi-send-check me-2"></i><strong>{{ draft_assessments }}</strong> draft assessment{{ '' if draft_assessments == 1 else 's' }} waiting to be published.</span>
+    <a href="{{ url_for('teacher.assessments') }}" class="btn btn-sm btn-outline-primary">Manage Assessments</a>
+</div>
+
+<!-- Teaching workspace summary -->
+<div class="row g-3 mb-4">
+    {% for label, value, icon, tone in [
+        ('Assigned Courses', total_courses, 'bi-journal-code', 'primary'),
+        ('Total Students', total_students, 'bi-people-fill', 'info'),
+        ('Active Assignments', active_assignments, 'bi-file-earmark-text-fill', 'success'),
+        ('Active Quizzes', active_quizzes, 'bi-stopwatch-fill', 'warning'),
+        ('Pending Review', pending_submissions, 'bi-hourglass-split', 'danger'),
+        ('Average Marks', average_marks, 'bi-graph-up-arrow', 'primary')
+    ] %}
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="card card-stat p-3 h-100">
+            <div class="stat-icon-box bg-{{ tone }}-subtle text-{{ tone }} mb-3"><i class="bi {{ icon }}"></i></div>
+            <span class="text-muted small fw-medium">{{ label }}</span>
+            <h3 class="fw-bold mb-0 mt-1">{{ value }}</h3>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<div class="row g-4 mb-4">
+    <!-- Recent Submissions -->
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm rounded-3 overflow-hidden h-100">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <h6 class="fw-bold mb-0"><i class="bi bi-cloud-arrow-up-fill me-2 text-primary"></i>Recent Submissions Awaiting Grading</h6>
+                <a href="{{ url_for('teacher.submissions') }}" class="small text-decoration-none">View All</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Student</th>
+                            <th>Assessment</th>
+                            <th>Submitted</th>
+                            <th>Status</th>
+                            <th>Marks</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for sub in recent_submissions %}
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">{{ sub.student.name }}</div>
+                                <small class="text-muted">{{ sub.student.registration_number or '—' }}</small>
+                            </td>
+                            <td class="small">{{ sub.assessment.title[:25] }}...</td>
+                            <td class="small text-muted">{{ sub.submitted_at.strftime('%d %b %H:%M') }}</td>
+                            <td>
+                                {% if sub.status == 'GRADED' %}
+                                    <span class="badge bg-success">Graded</span>
+                                {% elif sub.status == 'LATE' %}
+                                    <span class="badge bg-warning text-dark">Late</span>
+                                {% elif sub.status == 'AUTO_SUBMITTED' %}
+                                    <span class="badge bg-danger">Auto-Submitted</span>
+                                {% else %}
+                                    <span class="badge bg-primary">Submitted</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if sub.marks is not none %}
+                                    <strong>{{ sub.marks }}</strong> / {{ sub.assessment.total_marks }}
+                                {% else %}
+                                    <span class="text-muted">—</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end">
+                                <a href="{{ url_for('submission.detail', submission_id=sub.submission_id) }}" class="btn btn-sm btn-outline-primary">
+                                    Grade / Review
+                                </a>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="6" class="text-center py-4 text-muted">No submissions recorded yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Upcoming Deadlines -->
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm rounded-3 overflow-hidden h-100">
+            <div class="card-header bg-white py-3">
+                <h6 class="fw-bold mb-0"><i class="bi bi-calendar-event-fill me-2 text-warning"></i>Upcoming Assessment Deadlines</h6>
+            </div>
+            <div class="card-body p-0">
+                <ul class="list-group list-group-flush">
+                    {% for a in upcoming_deadlines %}
+                    <li class="list-group-item p-3">
+                        <div class="d-flex justify-content-between align-items-start mb-1">
+                            <span class="badge {% if a.assessment_type == 'QUIZ' %}bg-warning-subtle text-warning-emphasis border{% else %}bg-primary-subtle text-primary border{% endif %}">
+                                {{ a.assessment_type }}
+                            </span>
+                            <small class="text-danger fw-bold"><i class="bi bi-clock me-1"></i>{{ a.deadline.strftime('%d %b %H:%M') }}</small>
+                        </div>
+                        <h6 class="fw-semibold mb-1 text-dark">{{ a.title }}</h6>
+                        <small class="text-muted">{{ a.course.course_code }} &bull; {{ a.course.course_name }}</small>
+                    </li>
+                    {% else %}
+                    <li class="list-group-item text-center py-4 text-muted">No upcoming deadlines scheduled.</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Academic Integrity Snapshot Section -->
+<div class="card border-0 shadow-sm rounded-3 overflow-hidden">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <h6 class="fw-bold mb-0 text-danger"><i class="bi bi-shield-exclamation me-2"></i>Recent Assessment Integrity & Activity Events</h6>
+        <a href="{{ url_for('teacher.activity_logs') }}" class="small text-decoration-none">Dedicated Integrity Dashboard</a>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Student Name</th>
+                    <th>Assessment</th>
+                    <th>Observed Event</th>
+                    <th>Description</th>
+                    <th>Time</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for act in recent_activities %}
+                <tr>
+                    <td class="fw-semibold">{{ act.student.name }}</td>
+                    <td class="small">{{ act.assessment.title }}</td>
+                    <td>
+                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle">{{ act.event_type }}</span>
+                    </td>
+                    <td class="small text-muted">{{ act.event_description or 'Observed client behavior during assessment' }}</td>
+                    <td class="small text-muted">{{ act.event_time.strftime('%d %b %H:%M:%S') }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="5" class="text-center py-3 text-muted">Zero integrity events logged recently.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
